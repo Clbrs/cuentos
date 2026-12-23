@@ -33,7 +33,7 @@ svg { display: block; }
 #estanteria {
   min-height: 100%;
   padding: calc(var(--hueco) + env(safe-area-inset-top)) calc(var(--hueco) + env(safe-area-inset-right))
-           calc(var(--hueco) * 2 + env(safe-area-inset-bottom)) calc(var(--hueco) + env(safe-area-inset-left));
+           calc(var(--hueco) + 124px + env(safe-area-inset-bottom)) calc(var(--hueco) + env(safe-area-inset-left));
 }
 #continuar {
   display: none; position: relative; margin: calc(var(--hueco) * .5) auto calc(var(--hueco) * 1.6);
@@ -56,7 +56,7 @@ svg { display: block; }
 .aro .hecho { stroke: var(--noche); }
 @keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 
-#rejilla {
+.rejilla {
   display: grid; gap: calc(var(--hueco) * 1.2) var(--hueco);
   grid-template-columns: repeat(auto-fill, minmax(clamp(120px, 17vw, 190px), 1fr));
   list-style: none; margin: 0; padding: 0;
@@ -67,16 +67,57 @@ svg { display: block; }
   box-shadow: 0 0 0 4px var(--nube), 0 12px 24px rgba(0, 0, 0, .35);
   transition: transform .15s ease;
 }
-#rejilla li:nth-child(4n+1) .libro { transform: rotate(-1.6deg); }
-#rejilla li:nth-child(4n+2) .libro { transform: rotate(1.2deg); }
-#rejilla li:nth-child(4n+3) .libro { transform: rotate(-.6deg); }
-#rejilla li:nth-child(4n) .libro { transform: rotate(1.8deg); }
-#rejilla button:active .libro, #continuar:active .libro { transform: scale(.94) rotate(0deg); }
+.rejilla li:nth-child(4n+1) .libro { transform: rotate(-1.6deg); }
+.rejilla li:nth-child(4n+2) .libro { transform: rotate(1.2deg); }
+.rejilla li:nth-child(4n+3) .libro { transform: rotate(-.6deg); }
+.rejilla li:nth-child(4n) .libro { transform: rotate(1.8deg); }
+.rejilla button:active .libro, #continuar:active .libro { transform: scale(.94) rotate(0deg); }
 .libro img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .3s; }
 .libro img.cargada { opacity: 1; }
 .libro .sin-caratula { position: absolute; inset: 0; display: grid; place-items: center; }
 .libro .sin-caratula svg { width: 50%; height: 50%; opacity: .9; }
-#rejilla button { display: block; width: 100%; }
+.rejilla button { display: block; position: relative; width: 100%; }
+
+/* Veces que se ha escuchado, en el menú de los más escuchados */
+.veces {
+  position: absolute; top: -12px; right: -10px; min-width: 48px; height: 48px; padding: 0 10px; border-radius: 24px;
+  display: grid; place-items: center; background: var(--nube); color: var(--noche);
+  font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
+}
+
+/* Sin WiFi: los que no están en la tablet se apagan */
+.sin-red .sin-guardar .libro { opacity: .28; }
+.sin-red .sin-guardar.no-puede { animation: no-puede .4s ease-in-out; }
+@keyframes no-puede { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+
+/* ---------- Menú: todos / los más escuchados ---------- */
+#menu {
+  position: fixed; z-index: 5; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%);
+  display: flex; gap: 10px; padding: 10px; border-radius: 52px; background: var(--noche-alta);
+  box-shadow: 0 0 0 4px var(--nube), 0 14px 34px rgba(0, 0, 0, .5);
+}
+#menu button { width: 88px; height: 72px; border-radius: 40px; display: grid; place-items: center; transition: background-color .15s, color .15s; }
+#menu button[aria-pressed="true"] { background: var(--nube); color: var(--noche); }
+#menu button:active { transform: scale(.94); }
+#menu svg { width: 44px; height: 44px; }
+#favoritos, .en-favoritos #rejilla, .en-favoritos #continuar.visible, body:not(.en-favoritos) #sin-favoritos { display: none; }
+.en-favoritos #favoritos { display: grid; padding-top: 14px; }
+#sin-favoritos { min-height: 60vh; place-items: center; align-content: center; gap: 20px; text-align: center; }
+.en-favoritos #sin-favoritos:not([hidden]) { display: grid; }
+#sin-favoritos svg { width: 120px; height: 120px; opacity: .5; }
+#sin-favoritos p { margin: 0; font-size: 1.125rem; opacity: .8; }
+
+/* Bajando los cuentos a la tablet: solo informa, no se toca */
+#guardando {
+  position: fixed; z-index: 4; top: calc(env(safe-area-inset-top) + 14px); right: calc(env(safe-area-inset-right) + 14px);
+  width: 44px; height: 44px; border-radius: 50%; background: var(--noche-alta); display: none; place-items: center; pointer-events: none;
+}
+#guardando.visible { display: grid; }
+#guardando svg { width: 24px; height: 24px; }
+#guardando .aro { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+#guardando .aro circle { stroke-width: 9; }
+#guardando .aro .fondo { stroke: rgba(243, 240, 255, .25); }
+#guardando .aro .hecho { stroke: var(--nube); }
 
 /* ---------- Reproductor ---------- */
 #reproductor {
@@ -126,6 +167,14 @@ svg { display: block; }
 #play.sonando { animation: respirar 3s ease-in-out infinite; }
 @keyframes respirar { 0%, 100% { box-shadow: 0 8px 0 var(--luna-sombra), 0 0 0 0 rgba(255,201,74,.45); }
                       50% { box-shadow: 0 8px 0 var(--luna-sombra), 0 0 0 22px rgba(255,201,74,0); } }
+
+/* Al terminar: cuatro sugerencias */
+#sugerencias { display: none; grid-template-columns: repeat(2, min(38vw, 25vh, 260px)); gap: clamp(22px, 4vw, 44px); }
+#reproductor.fin #sugerencias { display: grid; animation: entrar .35s ease-out; }
+#reproductor.fin #grande, #reproductor.fin #mandos { display: none; }
+@media (orientation: landscape) and (min-width: 700px) {
+  #sugerencias { grid-template-columns: repeat(4, min(19vw, 44vh, 280px)); }
+}
 
 /* ---------- Sin conexión ---------- */
 #aviso { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: rgba(35,37,82,.92); }

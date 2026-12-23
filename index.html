@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 
@@ -24,14 +24,34 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 6 3.5z" fill="currentColor"/></svg>
     </span>
   </button>
-  <ul id="rejilla"></ul>
+  <ul class="rejilla" id="rejilla"></ul>
+  <ul class="rejilla" id="favoritos"></ul>
+  <div id="sin-favoritos" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#copa"/></svg>
+    <p>Aquí saldrán los cuentos más escuchados</p>
+  </div>
 </main>
+
+<nav id="menu" aria-label="Menú">
+  <button id="ver-todos" aria-label="Todos los cuentos" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="3" y="4" width="4.6" height="16" rx="1.4"/><rect x="9" y="4" width="4.6" height="16" rx="1.4"/><rect x="15.4" y="4.2" width="4.6" height="16" rx="1.4" transform="rotate(-12 17.7 12.2)"/></g></svg>
+  </button>
+  <button id="ver-favoritos" aria-label="Los más escuchados" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g id="copa" fill="currentColor"><path d="M7 3h10v6.5a5 5 0 0 1-10 0z"/><path d="M7 4.6H3.6v1.6A4 4 0 0 0 7.4 10M17 4.6h3.4v1.6a4 4 0 0 1-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10.8 13.5h2.4v3.6h-2.4z"/><rect x="7.4" y="17" width="9.2" height="3.6" rx="1.3"/></g></svg>
+  </button>
+</nav>
+
+<div id="guardando" role="img" aria-label="Guardando los cuentos en la tablet">
+  <svg class="aro" viewBox="0 0 100 100" aria-hidden="true"><circle class="fondo" cx="50" cy="50" r="45"/><circle class="hecho" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="0 100"/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v11M7 11.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
 
 <section id="reproductor" aria-label="Reproductor">
   <button id="volver" aria-label="Volver a los cuentos">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
   <div id="grande"><span class="libro"><img alt=""></span></div>
+  <ul class="rejilla" id="sugerencias" aria-label="Otros cuentos"></ul>
   <div id="mandos">
     <div id="barra" aria-hidden="true"><div></div></div>
     <div id="fila">
@@ -67,6 +87,6 @@
 
 <audio id="audio" preload="auto"></audio>
 
-<script src="app.js?v=8" defer></script>
+<script src="app.js?v=9" defer></script>
 </body>
 </html>

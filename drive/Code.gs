@@ -6,6 +6,7 @@
  *   caratulas/  -> "001.jpg", "002.jpg", ...
  *
  * La carpeta NO se comparte: todo pasa por este script y solo responde a quien tenga la clave.
+ * El script solo tiene permiso para LEER tu Drive (appsscript.json): no puede cambiar ni borrar nada.
  *
  * Pasos: pega este código, ejecuta instalar() y generarClave() una vez y publícalo como
  * aplicación web. Para añadir cuentos, súbelos con el siguiente número y, si no aparecen
@@ -63,6 +64,7 @@ function doPost(e) {
   if (pet.a === 'catalogo') return json_(catalogo_());
   if (pet.a === 'audio') return audio_(pet.id);
   if (pet.a === 'caratulas') return caratulas_(pet.ids);
+  if (pet.a === 'veces') return veces_(pet.suma);
   return texto_('no');
 }
 
@@ -118,6 +120,33 @@ function caratulas_(ids) {
   return json_(out);
 }
 
+// Veces que se ha escuchado cada cuento, sumando todas las tablets. Se guarda en el propio script, no en Drive.
+// "suma" trae las escuchas nuevas: { "12": 1, "40": 2 }. Devuelve los totales.
+function veces_(suma) {
+  const nuevas = suma && typeof suma === 'object' && !Array.isArray(suma) ? Object.keys(suma).slice(0, MAX_CUENTOS) : [];
+  const p = PropertiesService.getScriptProperties();
+  if (!nuevas.length) return texto_(p.getProperty('VECES') || '{}');
+  const hay = {};
+  catalogo_().cuentos.forEach(function (c) { hay[c.n] = true; });
+  const turno = LockService.getScriptLock();
+  turno.waitLock(15000);   // dos tablets a la vez: una espera a la otra
+  try {
+    const total = JSON.parse(p.getProperty('VECES') || '{}');
+    nuevas.forEach(function (n) {
+      const v = suma[n];
+      if (/^\d{1,5}$/.test(n) && hay[n] && Number.isInteger(v) && v > 0 && v <= 1000) total[n] = Math.min((total[n] || 0) + v, 999999);
+    });
+    const json = JSON.stringify(total);
+    p.setProperty('VECES', json);
+    return texto_(json);
+  } finally {
+    turno.releaseLock();
+  }
+}
+
+// Versión de un fichero: cambia cuando se sustituye, y así la tablet sabe que tiene que volver a bajarlo.
+function version_(f) { return f.getLastUpdated().getTime().toString(36); }
+
 function construirCatalogo_() {
   const p = PropertiesService.getScriptProperties();
   const audiosId = p.getProperty('AUDIOS_ID');
@@ -127,7 +156,7 @@ function construirCatalogo_() {
   while (it.hasNext()) {
     const f = it.next();
     const m = f.getName().match(/^(\d+)\.(jpe?g|png|webp)$/i);
-    if (m) caratulas[Number(m[1])] = f.getId();
+    if (m) caratulas[Number(m[1])] = { id: f.getId(), v: version_(f) };
   }
   const cuentos = [];
   const ia = DriveApp.getFolderById(audiosId).getFiles();
@@ -137,8 +166,9 @@ function construirCatalogo_() {
     if (!m) continue;
     if (cuentos.length >= MAX_CUENTOS) break;
     const n = Number(m[1]);
-    // Solo los campos que la app necesita: número, título, id del audio y de la carátula.
-    cuentos.push({ n: n, titulo: m[2].trim().slice(0, 200), audio: f.getId(), caratula: caratulas[n] || null });
+    // Solo los campos que la app necesita: número, título, y el id y la versión del audio y de la carátula.
+    const car = caratulas[n];
+    cuentos.push({ n: n, titulo: m[2].trim().slice(0, 200), audio: f.getId(), va: version_(f), caratula: car ? car.id : null, vc: car ? car.v : null });
   }
   cuentos.sort(function (a, b) { return a.n - b.n; });
   return { cuentos: cuentos, generado: new Date().toISOString() };
