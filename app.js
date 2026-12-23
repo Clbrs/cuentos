@@ -120,15 +120,9 @@ function ponerCaratula(img, url) {
 async function cargarCaratulasPendientes() {
   if (cargandoCaratulas || !CON_SCRIPT) return;
   cargandoCaratulas = true;
+  const intentadas = new Set();
   try {
     const cache = await abrirCache('caratulas');
-    // 1) las que ya están en la tablet
-    for (const id of [...esperando.keys()]) {
-      const r = cache && await cache.match(clavePropia('caratula', id)).catch(() => null);
-      if (r) entregarCaratula(id, await r.blob());
-    }
-    // 2) el resto, del script: varios lotes a la vez, en el orden de la estantería
-    const cola = [...esperando.keys()];
     const pedirLote = async lote => {
       for (let intento = 1; ; intento++) {
         try {
@@ -143,14 +137,30 @@ async function cargarCaratulasPendientes() {
           return;
         } catch (e) {
           if (e instanceof SinPermiso || intento >= 3) throw e;
-          await new Promise(r => setTimeout(r, 2000 * intento));   // fallo de red: reintenta
+          await espera(2000 * intento);   // fallo de red: reintenta
         }
       }
     };
-    const trabajador = async () => {
-      while (cola.length) await pedirLote(cola.splice(0, CARATULAS_POR_PETICION));
-    };
-    await Promise.all(Array.from({ length: PETICIONES_A_LA_VEZ }, trabajador));
+    // Mientras se cargan puede llegar la lista nueva y pedir otras: se repite hasta que no quede ninguna sin intentar
+    for (;;) {
+      const nuevas = [...esperando.keys()].filter(k => !intentadas.has(k));
+      if (!nuevas.length) break;
+      nuevas.forEach(k => intentadas.add(k));
+      const cola = [];
+      // 1) las que ya están en la tablet
+      for (const id of nuevas) {
+        const r = cache && await cache.match(clavePropia('caratula', id)).catch(() => null);
+        if (r) entregarCaratula(id, await r.blob()); else cola.push(id);
+      }
+      // 2) el resto, del script: varios lotes a la vez, en el orden de la estantería
+      const trabajador = async () => {
+        while (cola.length) {
+          const lote = cola.splice(0, CARATULAS_POR_PETICION).filter(k => esperando.has(k));   // las que ya no hacen falta, no
+          if (lote.length) await pedirLote(lote);
+        }
+      };
+      await Promise.all(Array.from({ length: PETICIONES_A_LA_VEZ }, trabajador));
+    }
   } catch (e) {
     if (e instanceof SinPermiso) mostrarCandado(true);
   } finally {
